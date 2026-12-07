@@ -107,16 +107,7 @@ For basic syntactic validation only, you can compare your Tableau Workbook (TWB)
 **Semantic validation**: Successful semantic validation means that a workbook will open in Tableau.
 
 ### Feature-fork prefixes in workbooks saved by Tableau
-Workbooks saved by Tableau can contain attributes and elements whose names start with `_.fcp.`. Tableau writes some features' content this way so that older versions of Tableau can still open the file. These names have this form:
-
-```
-_.fcp.<FeatureName>.<true|false>...<name>
-```
-
-- `.true...` marks content in the current format for that feature, for example `_.fcp.WorkbookFingerprinting.true...author-id`.
-- `.false...` marks an older-format fallback, for versions of Tableau that don't support the feature.
-
-When Tableau opens a workbook, it resolves these prefixes before validating the XML. The XSD describes only the resolved names, so resolve the prefixes the same way before you validate a workbook saved by Tableau:
+Workbooks saved by Tableau can contain attributes and elements whose names have the form `_.fcp.<FeatureName>.<true|false>...<name>`. Tableau uses these names internally, and the XSD doesn't describe them. Before you validate a workbook saved by Tableau, rewrite them:
 
 1. For each attribute or element whose name contains `.true...`, keep it and remove the prefix, so that its name is the part after `...`. For an element, rename both the start tag and the end tag.
 2. Delete each attribute whose name contains `.false...`. Delete each element whose name contains `.false...`, together with all of its content.
@@ -126,21 +117,17 @@ Only attribute and element names are affected. Leave any `_.fcp.` text in attrib
 **Example:**
 ```
 <!-- As saved by Tableau -->
-<workbook _.fcp.WorkbookFingerprinting.true...author-id='42fac08d...' ...>
+<_.fcp.ObjectModelEncapsulateLegacy.false...relation name='Orders' table='[Orders$]' type='table'>
   ...
-  <_.fcp.ObjectModelEncapsulateLegacy.false...relation name='Orders' table='[Orders$]' type='table'>
-    ...
-  </_.fcp.ObjectModelEncapsulateLegacy.false...relation>
-  <_.fcp.ObjectModelEncapsulateLegacy.true...relation name='Orders' table='[Orders$]' type='table'>
-    ...
-  </_.fcp.ObjectModelEncapsulateLegacy.true...relation>
+</_.fcp.ObjectModelEncapsulateLegacy.false...relation>
+<_.fcp.ObjectModelEncapsulateLegacy.true...relation name='Orders' table='[Orders$]' type='table'>
+  ...
+</_.fcp.ObjectModelEncapsulateLegacy.true...relation>
 
 <!-- Ready to validate -->
-<workbook author-id='42fac08d...' ...>
+<relation name='Orders' table='[Orders$]' type='table'>
   ...
-  <relation name='Orders' table='[Orders$]' type='table'>
-    ...
-  </relation>
+</relation>
 ```
 
 When you author a TWB yourself, don't use `_.fcp.` prefixes. Use the names that the XSD describes.
