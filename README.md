@@ -106,6 +106,52 @@ For basic syntactic validation only, you can compare your Tableau Workbook (TWB)
 
 **Semantic validation**: Successful semantic validation means that a workbook will open in Tableau.
 
+### Feature prefixes in workbooks saved by Tableau
+
+When Tableau saves a workbook, it sometimes adds a prefix to the names of elements and attributes. The XSD doesn't describe these prefixed names, so a workbook that contains them fails validation until you remove the prefixes.
+
+A prefixed name has this form.
+
+```
+_.fcp.<FeatureName>.<true|false>...<name>
+```
+
+In `_.fcp.ObjectModelEncapsulateLegacy.true...relation`, for example, `ObjectModelEncapsulateLegacy` is the feature, `true` is the feature status, and `relation` is the name that the XSD describes.
+
+To prepare a workbook saved by Tableau for validation, discard what has `false` and keep what has `true`:
+
+1. Delete everything with a `false` prefix.
+   - Delete each attribute whose name contains `.false...`.
+   - Delete each element whose name contains `.false...`, along with everything inside it.
+
+   For example, delete this entire element, from the start tag to the end tag, including its child elements.
+
+   ```
+   <_.fcp.ObjectModelEncapsulateLegacy.false...relation name='Orders' table='[Orders$]' type='table'>
+     ...
+   </_.fcp.ObjectModelEncapsulateLegacy.false...relation>
+   ```
+
+2. Remove the prefix from everything with a `true` prefix. Keep the attribute or element, and rename it to the part at the end, after the `...`. For an element, rename both the start tag and the end tag.
+
+   For example, this start tag
+
+   ```
+   <_.fcp.ObjectModelEncapsulateLegacy.true...relation name='Orders' table='[Orders$]' type='table'>
+   ```
+
+   becomes this start tag:
+
+   ```
+   <relation name='Orders' table='[Orders$]' type='table'>
+   ```
+
+   The end tag changes from `</_.fcp.ObjectModelEncapsulateLegacy.true...relation>` to `</relation>`.
+
+**Note**
+- Change only attribute and element names. If `_.fcp.` appears in an attribute value, text content, a comment, or a CDATA section, leave it as is.
+- If you author a TWB yourself, don't add `_.fcp.` prefixes. Use only the names that the XSD describes.
+
 ### REST API endpoints for validation
 Starting in Tableau Cloud June 2026 / Server 2026.2, you can use REST API endpoints to perform both syntactic and semantic validation of a TWB file:
 - [Validate Workbook](https://help.tableau.com/current/api/rest_api/en-us/REST/rest_api_ref_workbooks_and_views.htm#validate_workbook)
